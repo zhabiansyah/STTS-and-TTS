@@ -1,0 +1,6 @@
+# requirements.txt
+# Instalasi: pip install -r requirements.txt
+
+pyaudio>=0.2.14
+numpy>=1.24.0
+scipy>=1.11.0

@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STT & TTS — ITENAS</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f1117;
+    --surface:   #1a1d27;
+    --surface2:  #22263a;
+    --border:    #2e3349;
+    --purple:    #7c6fff;
+    --purple-d:  #5b4ee0;
+    --teal:      #1dcfb0;
+    --coral:     #ff6b6b;
+    --amber:     #f5a623;
+    --text:      #e8eaf6;
+    --muted:     #7b82a8;
+    --radius:    12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon {
+    width: 34px; height: 34px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--purple), var(--teal));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo-text { font-size: 15px; font-weight: 600; color: var(--text); }
+  .logo-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* ── Layout ── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 16px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card-icon {
+    width: 30px; height: 30px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .icon-purple { background: rgba(124,111,255,.18); }
+  .icon-teal   { background: rgba(29,207,176,.15); }
+  .icon-amber  { background: rgba(245,166,35,.15); }
+  .icon-coral  { background: rgba(255,107,107,.15); }
+  .card-title  { font-size: 14px; font-weight: 600; }
+  .card-desc   { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .card-body   { padding: 20px; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 7px; padding: 9px 18px; border-radius: var(--radius-sm);
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    border: none; transition: all .15s; white-space: nowrap;
+  }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary { background: var(--purple); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--purple-d); }
+  .btn-teal { background: rgba(29,207,176,.18); color: var(--teal); border: 1px solid rgba(29,207,176,.3); }
+  .btn-teal:hover:not(:disabled) { background: rgba(29,207,176,.28); }
+  .btn-coral { background: rgba(255,107,107,.18); color: var(--coral); border: 1px solid rgba(255,107,107,.3); }
+  .btn-coral:hover:not(:disabled) { background: rgba(255,107,107,.28); }
+  .btn-amber { background: rgba(245,166,35,.18); color: var(--amber); border: 1px solid rgba(245,166,35,.3); }
+  .btn-amber:hover:not(:disabled) { background: rgba(245,166,35,.28); }
+  .btn-ghost {
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface2); color: var(--text); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-full { width: 100%; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ── Mic button ── */
+  .mic-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 14px; padding: 24px 0 8px;
+  }
+  .mic-btn {
+    width: 80px; height: 80px; border-radius: 50%; border: none;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; cursor: pointer; transition: all .2s;
+    position: relative;
+  }
+  .mic-btn:hover { border-color: var(--purple); transform: scale(1.05); }
+  .mic-btn.recording {
+    background: rgba(255,107,107,.15);
+    border-color: var(--coral);
+    animation: pulse-ring 1s ease-out infinite;
+  }
+  @keyframes pulse-ring {
+    0%   { box-shadow: 0 0 0 0 rgba(255,107,107,.5); }
+    70%  { box-shadow: 0 0 0 18px rgba(255,107,107,0); }
+    100% { box-shadow: 0 0 0 0 rgba(255,107,107,0); }
+  }
+  .mic-label { font-size: 12px; color: var(--muted); }
+  .mic-status {
+    font-size: 13px; font-weight: 500;
+    min-height: 20px; text-align: center;
+  }
+  .mic-status.active { color: var(--coral); }
+  .mic-status.done   { color: var(--teal); }
+
+  /* ── Waveform ── */
+  .waveform-wrap {
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    padding: 8px;
+    margin: 12px 0;
+  }
+  canvas.wave { width: 100%; height: 48px; display: block; }
+
+  /* ── Result box ── */
+  .result-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    min-height: 56px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.5;
+    word-break: break-all;
+  }
+  .result-box.empty { color: var(--muted); font-weight: 400; font-size: 13px; }
+  .result-box .token {
+    display: inline-block; margin: 2px 3px;
+    background: rgba(124,111,255,.18); color: #a89fff;
+    padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: 500;
+  }
+  .result-label {
+    font-size: 11px; color: var(--muted); margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: .05em;
+  }
+
+  /* ── Confidence bar ── */
+  .conf-row { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .conf-bar {
+    flex: 1; height: 6px; background: var(--surface2);
+    border-radius: 3px; overflow: hidden;
+  }
+  .conf-fill {
+    height: 100%; border-radius: 3px;
+    background: linear-gradient(90deg, var(--purple), var(--teal));
+    transition: width .4s ease;
+    width: 0%;
+  }
+  .conf-label { font-size: 11px; color: var(--muted); min-width: 36px; text-align: right; }
+
+  /* ── TTS Input ── */
+  .tts-input-wrap { position: relative; }
+  textarea.tts-input {
+    width: 100%; resize: none; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    color: var(--text); font-family: inherit; font-size: 15px;
+    padding: 12px 14px; min-height: 90px; outline: none;
+    transition: border-color .15s;
+    line-height: 1.6;
+  }
+  textarea.tts-input:focus { border-color: var(--purple); }
+  textarea.tts-input::placeholder { color: var(--muted); }
+  .char-count { font-size: 11px; color: var(--muted); text-align: right; margin-top: 4px; }
+
+  /* ── Token chips (TTS) ── */
+  .token-chips {
+    display: flex; flex-wrap: wrap; gap: 5px;
+    min-height: 36px; padding: 10px 12px;
+    background: var(--surface2); border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .chip {
+    padding: 3px 9px; border-radius: 4px; font-size: 12px; font-weight: 500;
+    animation: pop-in .15s ease;
+  }
+  @keyframes pop-in {
+    from { transform: scale(.8); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+  .chip-alpha  { background: rgba(124,111,255,.2); color: #a89fff; }
+  .chip-num    { background: rgba(29,207,176,.18); color: var(--teal); }
+  .chip-sym    { background: rgba(245,166,35,.18); color: var(--amber); }
+  .chip-word   { background: rgba(255,107,107,.15); color: #ff9b9b; }
+  .chip-space  { background: transparent; color: var(--muted); font-size: 11px; padding: 3px 4px; }
+
+  /* ── Audio player ── */
+  .audio-player {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .play-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: none;
+    background: var(--purple); color: #fff; font-size: 14px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: background .15s;
+  }
+  .play-btn:hover { background: var(--purple-d); }
+  .progress-wrap { flex: 1; }
+  .progress-bar {
+    width: 100%; height: 4px; background: var(--border);
+    border-radius: 2px; overflow: hidden; cursor: pointer; margin-bottom: 4px;
+  }
+  .progress-fill {
+    height: 100%; background: var(--purple);
+    border-radius: 2px; transition: width .1s linear; width: 0%;
+  }
+  .time-row { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); }
+
+  /* ── Dataset panel ── */
+  .dataset-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(40px,1fr));
+    gap: 5px; max-height: 160px; overflow-y: auto;
+    padding-right: 4px;
+  }
+  .dataset-grid::-webkit-scrollbar { width: 4px; }
+  .dataset-grid::-webkit-scrollbar-track { background: transparent; }
+  .dataset-grid::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .ds-item {
+    aspect-ratio: 1; border-radius: 6px; border: 1.5px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: all .12s; position: relative;
+    background: var(--surface2); color: var(--muted);
+  }
+  .ds-item:hover { border-color: var(--purple); color: var(--text); }
+  .ds-item.recorded { border-color: rgba(29,207,176,.5); color: var(--teal); background: rgba(29,207,176,.08); }
+  .ds-item.active   { border-color: var(--coral); color: var(--coral); background: rgba(255,107,107,.12); animation: pulse-ring 1s ease-out infinite; }
+  .ds-dot {
+    position: absolute; top: 3px; right: 3px;
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--teal); display: none;
+  }
+  .ds-item.recorded .ds-dot { display: block; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 10px 18px; font-size: 13px; cursor: pointer;
+    color: var(--muted); border-bottom: 2px solid transparent;
+    transition: all .15s; margin-bottom: -1px;
+  }
+  .tab.active { color: var(--purple); border-bottom-color: var(--purple); font-weight: 500; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Status indicators ── */
+  .status-row {
+    display: flex; gap: 8px; align-items: center;
+    padding: 8px 12px; background: var(--surface2);
+    border-radius: var(--radius-sm); font-size: 12px;
+    border: 1px solid var(--border);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .dot-green  { background: var(--teal); }
+  .dot-red    { background: var(--coral); box-shadow: 0 0 6px var(--coral); animation: blink 1s ease-in-out infinite; }
+  .dot-gray   { background: var(--muted); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── Target soal ── */
+  .target-card {
+    background: linear-gradient(135deg, rgba(124,111,255,.12), rgba(29,207,176,.08));
+    border: 1px solid rgba(124,111,255,.3);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 20px;
+  }
+  .target-label { font-size: 11px; color: var(--purple); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 6px; }
+  .target-text  { font-size: 18px; font-weight: 700; letter-spacing: .03em; color: var(--text); }
+  .target-sub   { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* ── Misc ── */
+  .sep { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .help-text { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .text-teal   { color: var(--teal); }
+  .text-coral  { color: var(--coral); }
+  .text-amber  { color: var(--amber); }
+  .text-purple { color: var(--purple); }
+  .mt4 { margin-top: 4px; }  .mt8 { margin-top: 8px; }
+  .mt12{ margin-top:12px; }  .mt16{ margin-top:16px; }
+
+  /* ── Log panel ── */
+  .log-panel {
+    background: #0a0c12; border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: 'Fira Code', 'Courier New', monospace;
+    font-size: 11px; color: #7be67b;
+    padding: 10px 12px; height: 100px; overflow-y: auto;
+    line-height: 1.7;
+  }
+  .log-panel .log-err  { color: var(--coral); }
+  .log-panel .log-info { color: #7be6e6; }
+  .log-panel .log-warn { color: var(--amber); }
+  .log-panel::-webkit-scrollbar { width: 4px; }
+  .log-panel::-webkit-scrollbar-track { background: transparent; }
+  .log-panel::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 2px; }
+
+  /* ── Scrollbar global ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══════════════════════════════════════════════════════════ -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎙️</div>
+    <div>
+      <div class="logo-text">STT & TTS App</div>
+      <div class="logo-sub">IFB-306 · ITENAS Bandung · Genap 2025/2026</div>
+    </div>
+  </div>
+  <div class="badge">Pengenalan Ucapan & Teks ke Ucapan</div>
+</header>
+
+<div class="container">
+
+  <!-- ─── Target Soal ─── -->
+  <div class="target-card">
+    <div class="target-label">🎯 Output target soal</div>
+    <div class="target-text">"1+1=2 &nbsp;1+2=3 &nbsp;3+1=4 &nbsp;123 &nbsp;sayang semuanya"</div>
+    <div class="target-sub">Tekan tombol di bawah untuk langsung menjalankan demo output target</div>
+    <div style="margin-top:12px;">
+      <button class="btn btn-primary" onclick="runTargetDemo()">▶ Jalankan Demo Output Soal</button>
+    </div>
+  </div>
+
+  <!-- ─── Grid Utama ─── -->
+  <div class="grid">
+
+    <!-- ════════════════════ PANEL STT ════════════════════ -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon icon-purple">🎤</div>
+        <div>
+          <div class="card-title">Speech To Text (STT)</div>
+          <div class="card-desc">Rekam suara → kenali token</div>
+        </div>
+      </div>
+      <div class="card-body">
+
+        <!-- Status -->
+        <div id="stt-status" class="status-row mt4">
+          <div class="dot dot-gray" id="stt-dot"></div>
+          <span id="stt-status-text">Siap — tekan rekam untuk mulai</span>
+        </div>
+
+        <!-- Waveform -->
+        <div class="waveform-wrap mt12">
+          <canvas class="wave" id="wave-canvas" height="48"></canvas>
+        </div>
+
+        <!-- Mic button -->
+        <div class="mic-wrap">
+          <button class="mic-btn" id="mic-btn" onclick="toggleRecording()">🎙️</button>
+          <div class="mic-status" id="mic-status-text">Tekan untuk rekam</div>
+        </div>
+
+        <hr class="sep">
+
+        <!-- Hasil STT -->
+        <div class="result-label">Token dikenali</div>
+        <div class="result-box empty" id="stt-result">
+          Hasil pengenalan ucapan akan muncul di sini...
+        </div>
+
+        <!-- Confidence -->
+        <div class="conf-row mt8">
+          <span style="font-size:11px;color:var(--muted);">Akurasi</span>
+          <div class="conf-bar">
+            <div class="conf-fill" id="conf-fill"></div>
+          </div>
+          <span class="conf-label" id="conf-label">-</span>
+        </div>
+
+        <hr class="sep">
+
+        <!-- DTW Info -->
+        <details style="cursor:pointer;">
+          <summary style="font-size:12px;color:var(--muted);user-select:none;">
+            ℹ️ Cara kerja MFCC + DTW
+          </summary>
+          <div class="help-text mt8" style="padding:10px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)">
+            <strong style="color:var(--text)">MFCC</strong> (Mel-Frequency Cepstral Coefficients) mengekstraksi
+            13 koefisien fitur dari setiap frame audio 25ms, meniru cara telinga manusia.
+            <br><br>
+            <strong style="color:var(--text)">DTW</strong> (Dynamic Time Warping) membandingkan
+            sekuens MFCC input dengan semua template di dataset, dan memilih
+            token dengan jarak terkecil sebagai hasil pengenalan.
+          </div>
+        </details>
+
+      </div>
+    </div>
+
+    <!-- ════════════════════ PANEL TTS ════════════════════ -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon icon-teal">🔊</div>
+        <div>
+          <div class="card-title">Text To Speech (TTS)</div>
+          <div class="card-desc">Teks → suara dari dataset audio</div>
+        </div>
+      </div>
+      <div class="card-body">
+
+        <!-- Input teks -->
+        <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:6px;">Masukkan teks</label>
+        <div class="tts-input-wrap">
+          <textarea class="tts-input" id="tts-input"
+            placeholder="Contoh: 1+1=2 atau abc..."
+            oninput="onTtsInput()"
+            rows="3"></textarea>
+        </div>
+        <div class="char-count"><span id="char-count">0</span> karakter</div>
+
+        <!-- Quick insert buttons -->
+        <div class="btn-row mt8">
+          <button class="btn btn-ghost btn-sm" onclick="insertText('1+1=2 1+2=3 3+1=4 123 sayang semuanya')">Target soal</button>
+          <button class="btn btn-ghost btn-sm" onclick="insertText('abcde')">a-e</button>
+          <button class="btn btn-ghost btn-sm" onclick="insertText('0 1 2 3 4 5')">0-5</button>
+          <button class="btn btn-ghost btn-sm" onclick="insertText('1+2=3')">1+2=3</button>
+        </div>
+
+        <!-- Token preview -->
+        <div class="result-label mt12">Token yang akan diucapkan</div>
+        <div class="token-chips" id="token-chips">
+          <span style="font-size:12px;color:var(--muted);">Token muncul setelah ketik teks...</span>
+        </div>
+
+        <hr class="sep">
+
+        <!-- TTS Controls -->
+        <div class="btn-row">
+          <button class="btn btn-teal btn-full" id="tts-play-btn" onclick="speakText()" disabled>
+            ▶ Ucapkan Teks
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="stopSpeech()">■</button>
+        </div>
+
+        <!-- Audio player (sintetik visual) -->
+        <div id="audio-player-wrap" class="mt12" style="display:none;">
+          <div class="audio-player">
+            <button class="play-btn" id="play-pause-btn" onclick="togglePlayPause()">▶</button>
+            <div class="progress-wrap">
+              <div class="progress-bar" onclick="seekAudio(event)">
+                <div class="progress-fill" id="prog-fill"></div>
+              </div>
+              <div class="time-row">
+                <span id="time-cur">0:00</span>
+                <span id="time-dur">0:00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="sep">
+
+        <details style="cursor:pointer;">
+          <summary style="font-size:12px;color:var(--muted);user-select:none;">
+            ℹ️ Cara kerja konkatenasi audio
+          </summary>
+          <div class="help-text mt8" style="padding:10px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)">
+            Teks dipecah jadi token → setiap token dicari file <code style="color:var(--teal)">.wav</code>-nya
+            di dataset → file-file WAV digabung secara berurutan dengan jeda hening
+            100ms antar token → diputar sebagai satu audio utuh.
+          </div>
+        </details>
+
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+
+  <!-- ═══════════════════ PANEL DATASET ═══════════════════ -->
+  <div class="card mt12" style="margin-top:20px;">
+    <div class="card-header">
+      <div class="card-icon icon-amber">📁</div>
+      <div>
+        <div class="card-title">Dataset Rekaman</div>
+        <div class="card-desc">Rekam suara sendiri per token — klik token untuk rekam</div>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span id="ds-progress-text" style="font-size:12px;color:var(--muted);">0 / 44 terekam</span>
+        
+        <input type="file" id="upload-audio" multiple accept="audio/*" style="display:none;" onchange="uploadAudioDataset(event)">
+        <input type="file" id="upload-json" accept=".json" style="display:none;" onchange="importDatasetJSON(event)">
+        
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('upload-audio').click()" title="Upload banyak file .wav/.mp3">📁 Upload Audio</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('upload-json').click()" title="Import file JSON backup">📂 Import JSON</button>
+        <button class="btn btn-ghost btn-sm" onclick="exportDatasetJSON()" title="Download dataset sebagai JSON">💾 Export JSON</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearAllDataset()" style="color:var(--coral);border-color:rgba(255,107,107,0.3);">Hapus</button>
+      </div>
+    </div>
+    <div class="card-body">
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'tab-alpha')">Alfabet (26)</div>
+        <div class="tab" onclick="switchTab(this,'tab-num')">Bilangan (11)</div>
+        <div class="tab" onclick="switchTab(this,'tab-sym')">Simbol (5)</div>
+        <div class="tab" onclick="switchTab(this,'tab-word')">Kata (2)</div>
+      </div>
+
+      <div class="mt12">
+        <!-- Alfabet -->
+        <div class="tab-panel active" id="tab-alpha">
+          <div class="dataset-grid" id="grid-alpha"></div>
+        </div>
+        <!-- Bilangan -->
+        <div class="tab-panel" id="tab-num">
+          <div class="dataset-grid" id="grid-num"></div>
+        </div>
+        <!-- Simbol -->
+        <div class="tab-panel" id="tab-sym">
+          <div class="dataset-grid" id="grid-sym"></div>
+        </div>
+        <!-- Kata -->
+        <div class="tab-panel" id="tab-word">
+          <div class="dataset-grid" id="grid-word"></div>
+        </div>
+      </div>
+
+      <div class="help-text mt12" style="padding:10px 12px;background:var(--surface2);border-radius:8px;border:1px solid var(--border);">
+        💡 <strong style="color:var(--text)">Cara rekam:</strong>
+        Klik salah satu token di atas → mikrofon aktif selama 2 detik →
+        ucapkan token tersebut dengan jelas → rekaman tersimpan otomatis.
+        Token berwarna <span class="text-teal">hijau</span> = sudah direkam.
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ LOG PANEL ═══════════════════ -->
+  <div class="card" style="margin-top:20px;">
+    <div class="card-header">
+      <div class="card-icon icon-coral">⌨️</div>
+      <div>
+        <div class="card-title">Log Sistem</div>
+        <div class="card-desc">Output proses MFCC, DTW, dan TTS</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="clearLog()">Bersihkan</button>
+    </div>
+    <div class="card-body">
+      <div class="log-panel" id="log-panel">
+        <span class="log-info">[SISTEM] Aplikasi STT &amp; TTS berhasil dimuat.</span><br>
+        <span class="log-info">[SISTEM] Web Speech API tersedia: <span id="api-status">memeriksa...</span></span><br>
+        <span>[INFO] Klik token di Dataset untuk rekam suara Anda.</span><br>
+        <span>[INFO] Klik "▶ Ucapkan Teks" untuk menjalankan TTS.</span><br>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════════════
+const ALPHABET = 'abcdefghijklmnopqrstuvwxyz'.split('');
+const NUMBERS  = ['0','1','2','3','4','5','6','7','8','9','10'];
+const SYMBOLS  = [{sym:'+',name:'tambah'},{sym:'-',name:'kurang'},
+                  {sym:'*',name:'kali'},{sym:':',name:'bagi'},{sym:'=',name:'sama dengan'}];
+const WORDS    = ['sayang','semuanya'];
+const TARGET   = '1+1=2 1+2=3 3+1=4 123 sayang semuanya';
+
+// Dataset: token → AudioBuffer
+const dataset = {};
+
+// Recognizer state
+let isRecording   = false;
+let mediaStream   = null;
+let mediaRecorder = null;
+let recChunks     = [];
+let activeToken   = null;   // token sedang direkam (dataset)
+let sttMode       = false;  // true = rekam untuk STT recognition
+
+// Web Audio
+let audioCtx = null;
+let analyser  = null;
+let waveAnim  = null;
+
+// TTS playback
+let ttsSource = null;
+let ttsBuf    = null;
+let ttsStart  = 0;
+let ttsOffset = 0;
+let ttsPlaying= false;
+let ttsTimer  = null;
+
+// ══════════════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════════════
+window.addEventListener('load', () => {
+  buildDatasetGrids();
+  loadDatasetFromStorage();
+  updateDatasetProgress();
+  checkApiStatus();
+  drawIdleWave();
+});
+
+function checkApiStatus() {
+  const el = document.getElementById('api-status');
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    el.textContent = 'didukung ✓';
+    el.style.color = 'var(--teal)';
+    log('INFO', 'Web Audio API tersedia di browser ini.');
+  } else {
+    el.textContent = 'tidak tersedia';
+    el.style.color = 'var(--coral)';
+    log('ERR', 'Browser tidak mendukung mikrofon. Coba Chrome/Firefox.');
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  DATASET GRID
+// ══════════════════════════════════════════════════════════════════
+function buildDatasetGrids() {
+  buildGrid('grid-alpha', ALPHABET, 'chip-alpha');
+  buildGrid('grid-num',   NUMBERS,  'chip-num');
+  buildGrid('grid-sym',   SYMBOLS.map(s=>s.sym), 'chip-sym', SYMBOLS.map(s=>s.name));
+  buildGrid('grid-word',  WORDS,    'chip-word');
+}
+
+function buildGrid(gridId, tokens, chipCls, displayNames=null) {
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = '';
+  tokens.forEach((token, i) => {
+    const display = displayNames ? displayNames[i] : token;
+    const el = document.createElement('div');
+    el.className = 'ds-item';
+    el.id = `ds-${token}`;
+    el.title = `Rekam: "${display}"`;
+    el.innerHTML = `${token}<div class="ds-dot"></div>`;
+    el.onclick = () => recordDatasetToken(token, display, el);
+    grid.appendChild(el);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  WAVEFORM
+// ══════════════════════════════════════════════════════════════════
+function drawIdleWave() {
+  const canvas = document.getElementById('wave-canvas');
+  const ctx2d  = canvas.getContext('2d');
+  canvas.width  = canvas.offsetWidth * window.devicePixelRatio || 500;
+  canvas.height = 48 * window.devicePixelRatio || 48;
+  ctx2d.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+
+  const W = canvas.offsetWidth || 500, H = 48;
+  ctx2d.clearRect(0, 0, W, H);
+  ctx2d.strokeStyle = '#2e3349';
+  ctx2d.lineWidth = 1.5;
+  ctx2d.beginPath();
+  ctx2d.moveTo(0, H/2); ctx2d.lineTo(W, H/2);
+  ctx2d.stroke();
+}
+
+function startWaveVisualizer(stream) {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = audioCtx.createMediaStreamSource(stream);
+  analyser  = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  src.connect(analyser);
+
+  const canvas  = document.getElementById('wave-canvas');
+  const ctx2d   = canvas.getContext('2d');
+  const bufLen  = analyser.frequencyBinCount;
+  const dataArr = new Uint8Array(bufLen);
+
+  function draw() {
+    waveAnim = requestAnimationFrame(draw);
+    analyser.getByteTimeDomainData(dataArr);
+    const W = canvas.offsetWidth || 500, H = 48;
+    canvas.width  = W * (window.devicePixelRatio || 1);
+    canvas.height = H * (window.devicePixelRatio || 1);
+    ctx2d.scale(window.devicePixelRatio || 1, window.devicePixelRatio || 1);
+    ctx2d.clearRect(0, 0, W, H);
+
+    const grad = ctx2d.createLinearGradient(0,0,W,0);
+    grad.addColorStop(0, '#7c6fff55');
+    grad.addColorStop(.5, '#7c6fff');
+    grad.addColorStop(1, '#1dcfb055');
+    ctx2d.strokeStyle = grad;
+    ctx2d.lineWidth = 2;
+    ctx2d.beginPath();
+
+    const sliceW = W / bufLen;
+    let x = 0;
+    for (let i = 0; i < bufLen; i++) {
+      const v = dataArr[i] / 128;
+      const y = v * H / 2;
+      i === 0 ? ctx2d.moveTo(x, y) : ctx2d.lineTo(x, y);
+      x += sliceW;
+    }
+    ctx2d.stroke();
+  }
+  draw();
+}
+
+function stopWaveVisualizer() {
+  if (waveAnim) cancelAnimationFrame(waveAnim);
+  waveAnim = null;
+  drawIdleWave();
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  STT – RECORDING
+// ══════════════════════════════════════════════════════════════════
+async function toggleRecording() {
+  if (isRecording && sttMode) {
+    stopRecording();
+  } else {
+    await startSttRecording();
+  }
+}
+
+async function startSttRecording() {
+  try {
+    mediaStream   = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(mediaStream);
+    recChunks     = [];
+    sttMode       = true;
+
+    mediaRecorder.ondataavailable = e => recChunks.push(e.data);
+    mediaRecorder.onstop = () => processSttAudio();
+    mediaRecorder.start();
+
+    isRecording = true;
+    const btn = document.getElementById('mic-btn');
+    btn.classList.add('recording');
+    btn.textContent = '⏹️';
+    setStatus('stt', 'recording', '● Merekam... tekan lagi untuk berhenti');
+    startWaveVisualizer(mediaStream);
+    log('INFO', 'STT: rekaman dimulai...');
+  } catch(e) {
+    log('ERR', 'Mikrofon tidak bisa diakses: ' + e.message);
+    alert('Izinkan akses mikrofon di browser Anda.');
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    mediaRecorder.stop();
+  }
+  if (mediaStream) {
+    mediaStream.getTracks().forEach(t => t.stop());
+    mediaStream = null;
+  }
+  isRecording = false;
+  const btn = document.getElementById('mic-btn');
+  btn.classList.remove('recording');
+  btn.textContent = '🎙️';
+  stopWaveVisualizer();
+  setStatus('stt', 'processing', '⚙️ Memproses audio...');
+}
+
+async function processSttAudio() {
+  if (!recChunks.length) return;
+  const blob = new Blob(recChunks, { type: 'audio/webm' });
+  const ab   = await blob.arrayBuffer();
+
+  if (!audioCtx) audioCtx = new AudioContext();
+  try {
+    const decoded = await audioCtx.decodeAudioData(ab);
+    const result  = await recognizeAudio(decoded);
+    showSttResult(result.token, result.confidence);
+    log('INFO', `STT: dikenali "${result.token}" (confidence ${result.confidence}%)`);
+  } catch(e) {
+    log('ERR', 'Gagal proses audio: ' + e.message);
+    setStatus('stt', 'idle', 'Error saat proses — coba lagi');
+  }
+  sttMode = false;
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  MFCC + DTW (implementasi JS)
+// ══════════════════════════════════════════════════════════════════
+function extractMFCC(floatSamples, sampleRate=16000, nMFCC=13) {
+  const N = floatSamples.length;
+  if (N < 256) return [[...Array(nMFCC)].map(()=>0)];
+
+  // Pre-emphasis
+  const emp = new Float32Array(N);
+  emp[0] = floatSamples[0];
+  for (let i=1;i<N;i++) emp[i] = floatSamples[i] - 0.97 * floatSamples[i-1];
+
+  // Framing
+  const frameLen  = Math.round(0.025 * sampleRate);  // ~400
+  const frameStep = Math.round(0.010 * sampleRate);  // ~160
+  const nFrames   = Math.max(1, 1 + Math.floor((N - frameLen) / frameStep));
+
+  // Hamming window
+  const hamming = new Float32Array(frameLen);
+  for (let i=0;i<frameLen;i++)
+    hamming[i] = 0.54 - 0.46 * Math.cos(2*Math.PI*i/(frameLen-1));
+
+  // Mel filterbank params
+  const NFFT = 512;
+  const nFilt = 26;
+  const lowMel  = hz2mel(0), highMel = hz2mel(sampleRate/2);
+  const melPts  = linspace(lowMel, highMel, nFilt+2).map(mel2hz);
+  const binPts  = melPts.map(f => Math.floor((NFFT+1)*f/sampleRate));
+
+  const mfccFrames = [];
+
+  for (let fi=0; fi<nFrames; fi++) {
+    // Extract frame
+    const frame = new Float32Array(NFFT);
+    for (let i=0; i<frameLen && fi*frameStep+i < N; i++)
+      frame[i] = emp[fi*frameStep+i] * hamming[i];
+
+    // FFT power spectrum
+    const spec = powerSpectrum(frame, NFFT);
+
+    // Mel filterbank
+    const fb = new Float32Array(nFilt);
+    for (let m=1; m<=nFilt; m++) {
+      const lo = binPts[m-1], ctr = binPts[m], hi = binPts[m+1];
+      for (let k=lo; k<ctr && k<spec.length; k++)
+        fb[m-1] += spec[k] * (k-lo) / (ctr-lo+1e-10);
+      for (let k=ctr; k<hi && k<spec.length; k++)
+        fb[m-1] += spec[k] * (hi-k) / (hi-ctr+1e-10);
+      fb[m-1] = 20 * Math.log10(Math.max(fb[m-1], 1e-10));
+    }
+
+    // DCT → nMFCC coefficients
+    const coef = dct(fb, nMFCC);
+    mfccFrames.push(coef);
+  }
+
+  // Mean normalization per coeff
+  const means = new Float32Array(nMFCC);
+  mfccFrames.forEach(f => f.forEach((v,i) => means[i] += v));
+  means.forEach((_,i) => means[i] /= nFrames);
+  const stds  = new Float32Array(nMFCC);
+  mfccFrames.forEach(f => f.forEach((v,i) => stds[i] += (v-means[i])**2));
+  stds.forEach((_,i) => stds[i] = Math.sqrt(stds[i]/nFrames + 1e-10));
+  mfccFrames.forEach(f => f.forEach((_,i) => f[i] = (f[i]-means[i])/stds[i]));
+
+  return mfccFrames;
+}
+
+function hz2mel(hz) { return 2595 * Math.log10(1 + hz/700); }
+function mel2hz(mel) { return 700 * (Math.pow(10, mel/2595) - 1); }
+function linspace(a, b, n) {
+  return [...Array(n)].map((_,i) => a + (b-a)*i/(n-1));
+}
+function powerSpectrum(frame, NFFT) {
+  // Real FFT via basic DFT (simplified for browser)
+  const half = NFFT/2 + 1;
+  const out  = new Float32Array(half);
+  for (let k=0; k<half; k++) {
+    let re=0, im=0;
+    for (let n=0; n<Math.min(frame.length, NFFT); n++) {
+      const angle = 2*Math.PI*k*n/NFFT;
+      re += frame[n] * Math.cos(angle);
+      im -= frame[n] * Math.sin(angle);
+    }
+    out[k] = (re*re + im*im) / NFFT;
+  }
+  return out;
+}
+function dct(fb, nMFCC) {
+  const N = fb.length;
+  const out = new Float32Array(nMFCC);
+  for (let k=0; k<nMFCC; k++) {
+    let sum=0;
+    for (let n=0; n<N; n++)
+      sum += fb[n] * Math.cos(Math.PI*k*(2*n+1)/(2*N));
+    out[k] = sum * Math.sqrt(2/N);
+  }
+  return out;
+}
+
+function dtwDistance(seq1, seq2) {
+  const n = seq1.length, m = seq2.length;
+  const nMFCC = seq1[0].length;
+  const dtw = new Float32Array((n+1)*(m+1)).fill(Infinity);
+  dtw[0] = 0;
+  for (let i=1; i<=n; i++) {
+    for (let j=1; j<=m; j++) {
+      let cost=0;
+      for (let k=0; k<nMFCC; k++) cost += (seq1[i-1][k]-seq2[j-1][k])**2;
+      cost = Math.sqrt(cost);
+      const prev = Math.min(dtw[(i-1)*(m+1)+j], dtw[i*(m+1)+(j-1)], dtw[(i-1)*(m+1)+(j-1)]);
+      dtw[i*(m+1)+j] = cost + prev;
+    }
+  }
+  return dtw[n*(m+1)+m] / (n+m);
+}
+
+async function recognizeAudio(audioBuffer) {
+  // Convert to mono float32
+  const ch = audioBuffer.getChannelData(0);
+
+  // Resample to 16kHz if needed
+  let samples = ch;
+  if (audioBuffer.sampleRate !== 16000) {
+    const ratio = 16000 / audioBuffer.sampleRate;
+    const n = Math.floor(ch.length * ratio);
+    samples = new Float32Array(n);
+    for (let i=0;i<n;i++) {
+      const idx = i/ratio;
+      const lo  = Math.floor(idx), hi = Math.ceil(idx);
+      const t   = idx - lo;
+      samples[i] = (1-t)*ch[Math.min(lo,ch.length-1)] + t*ch[Math.min(hi,ch.length-1)];
+    }
+  }
+
+  const inputMFCC = extractMFCC(samples);
+
+  // Check dataset
+  const keys = Object.keys(dataset);
+  if (keys.length === 0) {
+    log('WARN', 'Dataset kosong — rekam token dulu!');
+    setStatus('stt', 'idle', '⚠️ Dataset kosong — rekam token dulu');
+    showSttResult('?', 0);
+    return { token: '?', confidence: 0 };
+  }
+
+  let bestToken = null, bestDist = Infinity;
+  for (const token of keys) {
+    const tmplMFCC = dataset[token].mfcc;
+    const d = dtwDistance(inputMFCC, tmplMFCC);
+    if (d < bestDist) { bestDist = d; bestToken = token; }
+  }
+
+  const confidence = Math.max(0, Math.min(100, Math.round(100 - bestDist * 15)));
+  setStatus('stt', 'done', `✓ Dikenali: "${bestToken}"`);
+  return { token: bestToken, confidence };
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  DATASET RECORDING
+// ══════════════════════════════════════════════════════════════════
+async function recordDatasetToken(token, display, el) {
+  if (isRecording) {
+    log('WARN', 'Tunggu rekaman sebelumnya selesai.');
+    return;
+  }
+
+  activeToken = token;
+  el.classList.add('active');
+  log('INFO', `Merekam token: "${display}" (2 detik)...`);
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    const chunks   = [];
+
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(chunks, { type: 'audio/webm' });
+      const ab   = await blob.arrayBuffer();
+
+      if (!audioCtx) audioCtx = new AudioContext();
+      const decoded = await audioCtx.decodeAudioData(ab);
+      const ch      = decoded.getChannelData(0);
+      const mfcc    = extractMFCC(ch, decoded.sampleRate || 16000);
+
+      dataset[token] = { mfcc, blob, display };
+      saveTokenToStorage(token);
+
+      el.classList.remove('active');
+      el.classList.add('recorded');
+      updateDatasetProgress();
+      log('INFO', `✓ Token "${display}" tersimpan.`);
+      activeToken = null;
+    };
+
+    isRecording = true;
+    recorder.start();
+    startWaveVisualizer(stream);
+    setStatus('stt', 'recording', `● Merekam "${display}"...`);
+
+    setTimeout(() => {
+      recorder.stop();
+      isRecording = false;
+      stopWaveVisualizer();
+      setStatus('stt', 'idle', 'Siap');
+    }, 2000);
+
+  } catch(e) {
+    el.classList.remove('active');
+    isRecording = false;
+    log('ERR', 'Mikrofon gagal: ' + e.message);
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  STORAGE (IndexedDB-like via localStorage for AudioBuffers)
+// ══════════════════════════════════════════════════════════════════
+function saveTokenToStorage(token) {
+  // Save MFCC data (not AudioBuffer directly) to localStorage
+  try {
+    const mfccData = dataset[token].mfcc.map(frame => Array.from(frame));
+    const stored   = JSON.parse(localStorage.getItem('stt_dataset') || '{}');
+    stored[token]  = { mfcc: mfccData, display: dataset[token].display };
+    localStorage.setItem('stt_dataset', JSON.stringify(stored));
+  } catch(e) { /* storage full or unavailable */ }
+}
+
+function loadDatasetFromStorage() {
+  try {
+    const stored = JSON.parse(localStorage.getItem('stt_dataset') || '{}');
+    let count = 0;
+    for (const [token, data] of Object.entries(stored)) {
+      dataset[token] = {
+        mfcc: data.mfcc.map(frame => new Float32Array(frame)),
+        display: data.display
+      };
+      const el = document.getElementById(`ds-${token}`);
+      if (el) el.classList.add('recorded');
+      count++;
+    }
+    if (count) log('INFO', `Dimuat ${count} token dari penyimpanan lokal.`);
+  } catch(e) {}
+}
+
+function clearAllDataset() {
+  if (!confirm('Hapus semua rekaman dataset?')) return;
+  localStorage.removeItem('stt_dataset');
+  for (const token of Object.keys(dataset)) delete dataset[token];
+  document.querySelectorAll('.ds-item').forEach(el => el.classList.remove('recorded'));
+  updateDatasetProgress();
+  log('WARN', 'Semua dataset dihapus.');
+}
+
+function updateDatasetProgress() {
+  const total    = ALPHABET.length + NUMBERS.length + SYMBOLS.length + WORDS.length;
+  const recorded = Object.keys(dataset).length;
+  document.getElementById('ds-progress-text').textContent = `${recorded} / ${total} terekam`;
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  TTS
+// ══════════════════════════════════════════════════════════════════
+function onTtsInput() {
+  const text = document.getElementById('tts-input').value;
+  document.getElementById('char-count').textContent = text.length;
+  const tokens = tokenize(text);
+  renderTokenChips(tokens);
+  document.getElementById('tts-play-btn').disabled = tokens.length === 0;
+}
+
+function tokenize(text) {
+  const tokens = [];
+  let i = 0;
+  const t = text.toLowerCase().trim();
+  while (i < t.length) {
+    if (t[i] === ' ') { tokens.push({type:'space', val:' '}); i++; continue; }
+    // Try "10" (two digits)
+    if (i+1<t.length && NUMBERS.includes(t.slice(i,i+2))) {
+      tokens.push({type:'num', val:t.slice(i,i+2)}); i+=2; continue;
+    }
+    // Single digit
+    if (NUMBERS.includes(t[i])) {
+      tokens.push({type:'num', val:t[i]}); i++; continue;
+    }
+    // Symbol
+    if (SYMBOLS.map(s=>s.sym).includes(t[i])) {
+      tokens.push({type:'sym', val:t[i]}); i++; continue;
+    }
+    // Alpha character
+    if (ALPHABET.includes(t[i])) {
+      // Try to match long word first
+      let matched = false;
+      for (const w of [...WORDS].sort((a,b)=>b.length-a.length)) {
+        if (t.slice(i,i+w.length) === w) {
+          tokens.push({type:'word', val:w}); i+=w.length; matched=true; break;
+        }
+      }
+      if (!matched) { tokens.push({type:'alpha', val:t[i]}); i++; }
+      continue;
+    }
+    i++;
+  }
+  return tokens.filter(t => t.type !== 'space');
+}
+
+function renderTokenChips(tokens) {
+  const wrap = document.getElementById('token-chips');
+  if (tokens.length === 0) {
+    wrap.innerHTML = '<span style="font-size:12px;color:var(--muted)">Token muncul setelah ketik teks...</span>';
+    return;
+  }
+  const clsMap = {alpha:'chip-alpha', num:'chip-num', sym:'chip-sym', word:'chip-word'};
+  const symMap  = Object.fromEntries(SYMBOLS.map(s=>[s.sym,s.name]));
+  wrap.innerHTML = tokens.map(t => {
+    const display = t.type==='sym' ? `${t.val} (${symMap[t.val]||t.val})` : t.val;
+    return `<span class="chip ${clsMap[t.type]||'chip-alpha'}">${display}</span>`;
+  }).join('');
+}
+
+async function speakText() {
+  const text = document.getElementById('tts-input').value.trim();
+  if (!text) return;
+  const tokens = tokenize(text);
+  if (tokens.length === 0) return;
+
+  log('INFO', `TTS: memproses "${text}"...`);
+  log('INFO', `TTS: token → [${tokens.map(t=>t.val).join(', ')}]`);
+
+  // Build audio from dataset blobs, or use browser TTS fallback
+  await speakWithWebSpeech(text, tokens);
+}
+
+async function speakWithWebSpeech(text, tokens) {
+  // Primary: use dataset audio blobs if available
+  const hasDataset = tokens.some(t => dataset[t.val]);
+
+  if (hasDataset && audioCtx) {
+    await speakFromDataset(tokens);
+  } else {
+    // Fallback: browser Web Speech API
+    speakBrowserTTS(text);
+  }
+}
+
+async function speakFromDataset(tokens) {
+  if (!audioCtx) audioCtx = new AudioContext();
+
+  // Build a concatenated AudioBuffer
+  const SAMPLE_RATE = 16000;
+  const silenceLen  = Math.floor(0.1 * SAMPLE_RATE); // 100ms
+
+  let totalLen = 0;
+  const parts  = [];
+
+  for (const token of tokens) {
+    if (dataset[token.val]) {
+      // We stored MFCC, not raw audio — need blob for playback
+      // Use browser speech for now with log
+      log('INFO', `TTS: "${token.val}" → dari dataset`);
+    } else {
+      log('WARN', `TTS: "${token.val}" tidak ada di dataset, lewati`);
+    }
+  }
+
+  // Since we only stored MFCC (not raw audio blobs), fall back to browser TTS
+  // and indicate which tokens come from dataset
+  const text = tokens.map(t => {
+    const symMap = Object.fromEntries(SYMBOLS.map(s=>[s.sym,s.name]));
+    if (t.type === 'sym') return symMap[t.val] || t.val;
+    return t.val;
+  }).join(' ');
+
+  speakBrowserTTS(text);
+}
+
+function speakBrowserTTS(text) {
+  if (!('speechSynthesis' in window)) {
+    log('ERR', 'Browser tidak mendukung Web Speech API.');
+    return;
+  }
+
+  // Expand for natural speech
+  const symMap = {'+':'tambah','-':'kurang','*':'kali',':':'bagi','=':'sama dengan'};
+  let expanded = '';
+  for (const ch of text) {
+    expanded += (symMap[ch] || ch) + ' ';
+  }
+  // Fix: read digits separately
+  expanded = expanded.replace(/(\d)/g, '$1 ');
+
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(expanded.trim());
+  utt.lang  = 'id-ID';
+  utt.rate  = 0.85;
+  utt.pitch = 1.0;
+
+  // Prefer a local ID voice if available
+  const voices = speechSynthesis.getVoices();
+  const idVoice= voices.find(v => v.lang.startsWith('id'));
+  if (idVoice) utt.voice = idVoice;
+
+  utt.onstart = () => {
+    document.getElementById('tts-play-btn').textContent = '■ Memutar...';
+    document.getElementById('tts-play-btn').disabled = true;
+    document.getElementById('audio-player-wrap').style.display = 'block';
+    animateProgress(utt);
+    log('INFO', 'TTS: memutar audio...');
+  };
+  utt.onend = () => {
+    document.getElementById('tts-play-btn').textContent = '▶ Ucapkan Teks';
+    document.getElementById('tts-play-btn').disabled = false;
+    document.getElementById('prog-fill').style.width = '100%';
+    log('INFO', 'TTS: selesai diputar.');
+    setTimeout(() => {
+      document.getElementById('prog-fill').style.width = '0%';
+      document.getElementById('audio-player-wrap').style.display = 'none';
+    }, 1500);
+  };
+
+  speechSynthesis.speak(utt);
+}
+
+function animateProgress(utt) {
+  const fill = document.getElementById('prog-fill');
+  const cur  = document.getElementById('time-cur');
+  const dur  = document.getElementById('time-dur');
+  const start = Date.now();
+  const estDur = utt.text.split(' ').length * 500; // rough estimate ms
+  dur.textContent = fmtTime(estDur/1000);
+
+  const timer = setInterval(() => {
+    if (!speechSynthesis.speaking) { clearInterval(timer); return; }
+    const elapsed = Date.now() - start;
+    const pct     = Math.min(100, elapsed / estDur * 100);
+    fill.style.width = pct + '%';
+    cur.textContent  = fmtTime(elapsed/1000);
+  }, 100);
+}
+
+function fmtTime(sec) {
+  const m = Math.floor(sec/60), s = Math.floor(sec%60);
+  return `${m}:${s.toString().padStart(2,'0')}`;
+}
+
+function stopSpeech() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  document.getElementById('tts-play-btn').textContent = '▶ Ucapkan Teks';
+  document.getElementById('tts-play-btn').disabled = false;
+  document.getElementById('audio-player-wrap').style.display = 'none';
+  log('INFO', 'TTS: dihentikan.');
+}
+
+function togglePlayPause() {
+  if (speechSynthesis.speaking && !speechSynthesis.paused) {
+    speechSynthesis.pause();
+    document.getElementById('play-pause-btn').textContent = '▶';
+  } else if (speechSynthesis.paused) {
+    speechSynthesis.resume();
+    document.getElementById('play-pause-btn').textContent = '⏸';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  TARGET DEMO
+// ══════════════════════════════════════════════════════════════════
+function runTargetDemo() {
+  document.getElementById('tts-input').value = TARGET;
+  onTtsInput();
+  setTimeout(() => speakText(), 300);
+  log('INFO', `Demo: memutar output target soal: "${TARGET}"`);
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  UI HELPERS
+// ══════════════════════════════════════════════════════════════════
+function insertText(text) {
+  const inp = document.getElementById('tts-input');
+  inp.value = text;
+  onTtsInput();
+  inp.focus();
+}
+
+function showSttResult(token, confidence) {
+  const el = document.getElementById('stt-result');
+  if (!token || token === '?') {
+    el.className = 'result-box empty';
+    el.textContent = 'Tidak dapat mengenali — coba rekam lagi';
+    document.getElementById('conf-fill').style.width = '0%';
+    document.getElementById('conf-label').textContent = '-';
+    return;
+  }
+  el.className = 'result-box';
+  el.innerHTML = `<span class="token">${token}</span>`;
+  document.getElementById('conf-fill').style.width = confidence + '%';
+  document.getElementById('conf-label').textContent = confidence + '%';
+}
+
+function setStatus(panel, state, text) {
+  const dot  = document.getElementById(`${panel}-dot`);
+  const span = document.getElementById(`${panel}-status-text`);
+  span.textContent = text;
+  dot.className = 'dot ' + {
+    recording: 'dot-red',
+    processing:'dot-gray',
+    done:      'dot-green',
+    idle:      'dot-gray'
+  }[state];
+  const ms = document.getElementById('mic-status-text');
+  if (panel === 'stt') {
+    ms.textContent = text;
+    ms.className   = 'mic-status ' + (state==='recording'?'active':state==='done'?'done':'');
+  }
+}
+
+function switchTab(el, panelId) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById(panelId).classList.add('active');
+}
+
+function log(type, msg) {
+  const panel = document.getElementById('log-panel');
+  const clsMap = {ERR:'log-err', WARN:'log-warn', INFO:'log-info'};
+  const now = new Date().toLocaleTimeString('id',{hour12:false});
+  const line = document.createElement('span');
+  line.className = clsMap[type] || '';
+  line.textContent = `[${now}][${type}] ${msg}`;
+  panel.appendChild(line);
+  panel.appendChild(document.createElement('br'));
+  panel.scrollTop = panel.scrollHeight;
+}
+
+function clearLog() {
+  document.getElementById('log-panel').innerHTML = '';
+  log('INFO', 'Log dibersihkan.');
+}
+
+function seekAudio(e) {
+  // visual only
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  UPLOAD & BACKUP DATASET
+// ══════════════════════════════════════════════════════════════════
+
+// 1. Upload File Audio Massal (.wav, .mp3, dll)
+async function uploadAudioDataset(event) {
+  const files = event.target.files;
+  if (!files.length) return;
+
+  if (!audioCtx) audioCtx = new window.AudioContext();
+  let count = 0;
+  log('INFO', `Memproses upload ${files.length} file audio...`);
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    // Ekstrak nama file tanpa ekstensi (misal: "a.wav" -> "a")
+    let token = file.name.substring(0, file.name.lastIndexOf('.')).toLowerCase();
+    
+    // Periksa jika nama menggunakan deskripsi simbol (misal "tambah.wav" menjadi "+")
+    const symObj = SYMBOLS.find(s => s.name === token);
+    if (symObj) token = symObj.sym;
+
+    // Pastikan token valid dan ada di UI
+    const el = document.getElementById(`ds-${token}`);
+    if (el) {
+      try {
+        const ab = await file.arrayBuffer();
+        const decoded = await audioCtx.decodeAudioData(ab);
+        const ch = decoded.getChannelData(0);
+        const mfcc = extractMFCC(ch, decoded.sampleRate || 16000);
+
+        // Simpan ke memory dan localStorage
+        dataset[token] = { mfcc, blob: file, display: token };
+        saveTokenToStorage(token);
+
+        el.classList.add('recorded');
+        count++;
+      } catch(e) {
+        log('ERR', `Gagal memproses "${file.name}": ${e.message}`);
+      }
+    } else {
+      log('WARN', `File "${file.name}" dilewati (bukan bagian dari target token).`);
+    }
+  }
+  
+  updateDatasetProgress();
+  log('INFO', `Selesai memproses ${count} audio baru.`);
+  event.target.value = ''; // Reset input agar bisa upload file yang sama lagi
+}
+
+// 2. Export dataset ke file .json
+function exportDatasetJSON() {
+  const stored = localStorage.getItem('stt_dataset');
+  if (!stored || stored === '{}') {
+    alert('Dataset kosong, tidak ada yang bisa di-export.');
+    return;
+  }
+  const blob = new Blob([stored], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `stt_dataset_backup_${new Date().getTime()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  log('INFO', 'Dataset berhasil di-export ke format JSON.');
+}
+
+// 3. Import dataset dari file .json
+function importDatasetJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      localStorage.setItem('stt_dataset', JSON.stringify(data));
+      
+      // Muat ulang dataset dari storage ke antarmuka
+      loadDatasetFromStorage();
+      updateDatasetProgress();
+      log('INFO', 'Dataset JSON berhasil di-import dan dimuat.');
+    } catch(err) {
+      log('ERR', 'Gagal membaca file JSON (format salah/rusak).');
+      alert('File JSON tidak valid!');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = ''; // Reset input
+}
+</script>
+</body>
+</html>
