@@ -1,8 +1,5 @@
 # LAPORAN PROYEK AKHIR
 ## Aplikasi Speech To Text & Text To Speech
-### IFB-306 Pengenalan Ucapan & Teks ke Ucapan
-**Institut Teknologi Nasional Bandung – Semester Genap 2025/2026**
-
 ---
 
 ## 1. Deskripsi Proyek
